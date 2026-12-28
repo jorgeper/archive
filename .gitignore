@@ -1,0 +1,23 @@
+# Secrets never get committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_*
+*.p12
+*.pfx
+*.tfvars
+credentials*
+secrets*
+
+# Downloaded libraries and build leftovers
+node_modules/
+__pycache__/
+xcuserdata/
+
+# OS noise
+.DS_Store
+
+# Written again by each Tauri build
+gen/schemas/
