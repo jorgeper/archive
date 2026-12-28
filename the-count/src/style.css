@@ -1,0 +1,42 @@
+@font-face { font-family: "Reenie Beanie"; src: url(../assets/fonts/ReenieBeanie.ttf); }
+@font-face { font-family: "Homemade Apple"; src: url(../assets/fonts/HomemadeApple-Regular.ttf); }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #b9c2c8; font: 19px/1.5 Georgia, "Times New Roman", serif; user-select: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+body.play { cursor: none; }
+.screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.1em; background: rgba(0, 0, 0, .72); }
+.screen.on { display: flex; }
+#menu, #won { background: rgba(0, 0, 0, .45); }
+h1 { font: 400 96px/1 "Reenie Beanie", cursive; margin: 0; color: #dfe3e0; }
+p { margin: 0; max-width: 34em; }
+.dim { color: #7f8a92; font-size: 16px; }
+.buttons { display: flex; flex-direction: column; align-items: center; gap: .15em; min-height: 5em; }
+button, select, input { font: inherit; color: inherit; background: none; border: 0; }
+button { cursor: pointer; padding: .3em 1.1em; }
+button:hover, button:focus-visible { color: #fff; outline: 1px solid #56636d; }
+.langs { display: flex; gap: .6em; }
+.langs button { color: #7f8a92; }
+.langs button.on { color: #dfe3e0; text-decoration: underline; text-underline-offset: .3em; }
+.grid { display: grid; grid-template-columns: auto auto; gap: .55em 2em; align-items: center; text-align: left; }
+.grid select, .grid input { justify-self: end; width: 13em; }
+.grid select { text-align-last: right; }
+select option { background: #0c1013; }
+select:focus-visible, input:focus-visible { outline: 1px solid #56636d; }
+input[type=range] { accent-color: #9fb0bd; }
+a { color: inherit; }
+/* the dark behind it is for the courtyard, where the floor is as bright as the words */
+#thought { position: fixed; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; box-sizing: border-box; bottom: calc(11vh - .8em); padding: .8em 3em; background: radial-gradient(closest-side, #000c, #0009 55%, #0000); text-align: center; color: #c3ccd1; text-shadow: 0 0 8px #000, 0 0 3px #000; opacity: 0; transition: opacity .7s; pointer-events: none; }
+#prompt { position: fixed; left: 0; right: 0; top: 56%; text-align: center; font-size: 17px; color: #c6ced3; text-shadow: 0 0 6px #000, 0 0 3px #000; opacity: 0; transition: opacity .15s; pointer-events: none; }
+#prompt.low { top: auto; bottom: 5vh; }
+#prompt b { font-weight: 400; border: 1px solid #76838c; border-radius: 3px; padding: 0 .45em; margin-right: .5em; }
+#dot { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #c6ced3; opacity: 0; transition: opacity .15s; pointer-events: none; }
+#sheet { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, .62); pointer-events: none; }
+#sheet.on { display: flex; }
+#sheet canvas { height: 84vh; filter: brightness(.62) saturate(.7) hue-rotate(8deg); transform: rotate(-1.2deg); box-shadow: 0 0 60px #000; }
+#over { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 400 54px "Reenie Beanie", cursive; color: #8e9aa2; opacity: 0; transition: opacity .8s; pointer-events: none; }
+#over.on { opacity: 1; }
+@media (max-width: 560px) {
+  h1 { font-size: 72px; }
+  p { max-width: 86vw; }
+  .grid { grid-template-columns: 1fr; gap: .2em; width: 80vw; }
+  .grid select, .grid input { justify-self: stretch; width: 100%; box-sizing: border-box; margin: 0 0 .6em; text-align: left; text-align-last: left; }
+}

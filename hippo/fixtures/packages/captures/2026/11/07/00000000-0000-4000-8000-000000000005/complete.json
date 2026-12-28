@@ -1,0 +1,16 @@
+{
+  "capture_id" : "00000000-0000-4000-8000-000000000005",
+  "files" : [
+    {
+      "byte_count" : 1100,
+      "relative_path" : "metadata.json",
+      "sha256" : "f52dfd2ae7f394c08de38524594ea5d021e80b35a81db97305bb179540b4f5c5"
+    },
+    {
+      "byte_count" : 2357,
+      "relative_path" : "content/00000000-0000-4000-8000-000500000001.mov",
+      "sha256" : "e16f21aa08c95dc2efe01ffa3f5b347d0f762cfd7b9ffdf351f4dad8ba830abb"
+    }
+  ],
+  "schema_version" : 1
+}

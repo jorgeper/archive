@@ -1,0 +1,28 @@
+{
+  "name": "ando",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter './packages/*' run build",
+    "link": "pnpm add --global link:./packages/cli",
+    "typecheck": "tsc -b packages/*/tsconfig.json",
+    "dev": "tsc -b packages/*/tsconfig.json --watch",
+    "test": "vitest run",
+    "test:lifecycle": "pnpm build && vitest run packages/supervisor/test/lifecycle.test.ts",
+    "test:rust": "cargo test --manifest-path packages/desktop/src-tauri/Cargo.toml",
+    "test:watch": "vitest",
+    "smoke:claude": "tsx packages/runtime-claude/smoke/smoke.ts",
+    "desktop:dev": "pnpm --filter @ando/desktop tauri dev",
+    "desktop:build": "pnpm --filter @ando/desktop tauri build"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

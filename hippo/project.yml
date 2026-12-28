@@ -1,0 +1,132 @@
+# XcodeGen spec for the Hippo iPhone app and its Share Extension. Generate with `make generate`;
+# the generated Hippo.xcodeproj is not committed. DEVELOPMENT_TEAM comes only from the gitignored
+# Config/Local.xcconfig (see Config/Local.example.xcconfig).
+name: Hippo
+options:
+  deploymentTarget:
+    iOS: "27.0"
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  HippoKit:
+    path: HippoKit
+targets:
+  Hippo:
+    type: application
+    platform: iOS
+    sources:
+      - App/Hippo
+      - App/Shared
+      # Uploaded to the sync destination so the folder describes itself; see docs/folder-readme.md.
+      - path: docs/folder-readme.md
+        buildPhase: resources
+      - path: docs/package-format.md
+        buildPhase: resources
+      - path: docs/enrichment-format.md
+        buildPhase: resources
+      - path: docs/context-signals.md
+        buildPhase: resources
+      - path: schema
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.hippo
+    dependencies:
+      - package: HippoKit
+        products: [CaptureCore, LocalRepository, SyncEngine, FilesystemAdapter, DropboxAdapter, ShareIntake, HippoPresentation, Enrichment]
+      - target: HippoShare
+    info:
+      path: App/Hippo/Info.plist
+      properties:
+        CFBundleDisplayName: Hippo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        HippoDropboxAppKey: $(HIPPO_DROPBOX_APP_KEY)
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: ["db-$(HIPPO_DROPBOX_APP_KEY)"]
+            CFBundleURLName: com.example.hippo.dropbox
+        NSMicrophoneUsageDescription: "Hippo records voice notes and voice comments when you tap Record."
+        NSCameraUsageDescription: "Hippo uses the camera to take pictures and record videos as captures."
+        NSPhotoLibraryAddUsageDescription: "Hippo can also keep the pictures and videos you take in your Photos library. This is off unless you turn it on in Settings."
+        NSLocationWhenInUseUsageDescription: "Hippo can save where you were when you capture something. This is off unless you turn it on in Settings."
+        NSMotionUsageDescription: "Hippo records whether you were still, walking, running, cycling or in a vehicle around the time of each capture."
+        UIBackgroundModes: [audio, processing]
+        BGTaskSchedulerPermittedIdentifiers: [com.example.hippo.sync]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    entitlements:
+      path: App/Hippo/Hippo.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.example.hippo]
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.example.hippo.shared"]
+  HippoShare:
+    type: app-extension
+    platform: iOS
+    sources: [App/HippoShare, App/Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.hippo.share
+        # App/Shared code checks this to avoid app-only APIs such as UIApplication.shared.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) HIPPO_SHARE_EXTENSION
+    dependencies:
+      - package: HippoKit
+        products: [CaptureCore, LocalRepository, SyncEngine, ShareIntake, HippoPresentation]
+    info:
+      path: App/HippoShare/Info.plist
+      properties:
+        CFBundleDisplayName: Hippo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        HippoDropboxAppKey: $(HIPPO_DROPBOX_APP_KEY)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsAttachmentsWithMaxCount: 20
+              NSExtensionActivationSupportsImageWithMaxCount: 20
+              NSExtensionActivationSupportsMovieWithMaxCount: 10
+              NSExtensionActivationSupportsFileWithMaxCount: 20
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+    entitlements:
+      path: App/HippoShare/HippoShare.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.example.hippo]
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.example.hippo.shared"]
+  HippoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [App/HippoUITests]
+    dependencies:
+      - target: Hippo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.hippo.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Hippo:
+    build:
+      targets:
+        Hippo: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [HippoUITests]
+    archive:
+      config: Release

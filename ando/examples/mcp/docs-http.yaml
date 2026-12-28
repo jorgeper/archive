@@ -1,0 +1,6 @@
+schema_version: 1
+type: http
+url: https://docs.example.com/mcp
+headers:
+  Authorization:
+    from_env: DOCS_API_KEY

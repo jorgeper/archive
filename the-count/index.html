@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>The Count</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="dot"></div>
+<div id="prompt"></div>
+<div id="thought" role="status"></div>
+<div id="sheet"></div>
+<div id="over"></div>
+
+<section id="menu" class="screen on">
+  <h1 data-t="title"></h1>
+  <p data-t="headphones"></p>
+  <div class="buttons"><p id="loading" class="dim"></p><button id="play" data-t="play" hidden></button><button id="toSettings" data-t="settings" hidden></button></div>
+  <div class="langs"><button data-lang="es" lang="es">Español</button><button data-lang="en" lang="en">English</button></div>
+</section>
+
+<section id="pause" class="screen">
+  <div class="buttons"><button id="resume" data-t="resume"></button><button id="askHint" data-t="hintButton"></button><button id="pauseSettings" data-t="settings"></button><button id="quit" data-t="quit"></button></div>
+</section>
+
+<section id="settings" class="screen">
+  <div class="grid">
+    <label for="lang" data-t="language"></label><select id="lang"><option value="es">Español</option><option value="en">English</option></select>
+    <label for="volume" data-t="volume"></label><input id="volume" type="range" min="0" max="100">
+    <label for="brightness" data-t="brightness"></label><input id="brightness" type="range" min="0" max="100">
+    <label for="mouse" data-t="mouse"></label><input id="mouse" type="range" min="0" max="100">
+    <label for="quality" data-t="quality"></label><select id="quality"><option value="high" data-t="high"></option><option value="low" data-t="low"></option></select>
+  </div>
+  <p class="dim" data-t="keys"></p>
+  <div class="buttons"><button id="back" data-t="back"></button></div>
+</section>
+
+<section id="won" class="screen">
+  <h1 data-t="won"></h1>
+  <p data-t="lightsOn"></p>
+  <div class="buttons"><button id="again" data-t="again"></button></div>
+  <p class="dim"><a href="CREDITS.md" target="_blank" data-t="credits"></a></p>
+</section>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

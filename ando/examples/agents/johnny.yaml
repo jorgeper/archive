@@ -1,0 +1,18 @@
+schema_version: 1
+name: johnny
+description: iPhone implementation specialist
+system_prompt: |
+  Implement iPhone features using project conventions.
+  Validate platform assumptions and report evidence.
+runtime: claude-code
+model:
+  default: "claude-sonnet-5-5"
+  fallback: error
+skills:
+  - ios-development
+mcp_servers:
+  - project-tools
+memory:
+  access: read-write
+permissions:
+  mode: ask

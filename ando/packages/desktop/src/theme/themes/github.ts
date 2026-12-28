@@ -1,0 +1,41 @@
+import type { Theme } from '../tokens.js';
+
+// GitHub Primer Dark / Light (primer.style/primitives).
+export const github: Theme = {
+  id: 'github',
+  name: 'GitHub',
+  dark: {
+    bg0: '#0d1117',
+    bg1: '#161b22',
+    bg2: '#21262d',
+    bg3: '#30363d',
+    fg0: '#e6edf3',
+    fg1: '#8b949e',
+    fg2: '#6e7681',
+    accent: '#58a6ff',
+    onAccent: '#0d1117',
+    running: '#3fb950',
+    waiting: '#d29922',
+    idle: '#6e7681',
+    done: '#484f58',
+    failed: '#f85149',
+    danger: '#f85149',
+  },
+  light: {
+    bg0: '#ffffff',
+    bg1: '#f6f8fa',
+    bg2: '#eaeef2',
+    bg3: '#d0d7de',
+    fg0: '#1f2328',
+    fg1: '#59636e',
+    fg2: '#818b98',
+    accent: '#0969da',
+    onAccent: '#ffffff',
+    running: '#1a7f37',
+    waiting: '#9a6700',
+    idle: '#818b98',
+    done: '#afb8c1',
+    failed: '#cf222e',
+    danger: '#cf222e',
+  },
+};

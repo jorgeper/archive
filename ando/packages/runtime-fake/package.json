@@ -1,0 +1,9 @@
+{
+  "name": "@ando/runtime-fake",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "scripts": { "build": "tsc -b" },
+  "dependencies": { "@ando/core": "workspace:*", "@ando/protocol": "workspace:*" }
+}

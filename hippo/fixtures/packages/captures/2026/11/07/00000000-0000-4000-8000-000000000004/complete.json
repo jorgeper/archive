@@ -1,0 +1,26 @@
+{
+  "capture_id" : "00000000-0000-4000-8000-000000000004",
+  "files" : [
+    {
+      "byte_count" : 2487,
+      "relative_path" : "metadata.json",
+      "sha256" : "3470d939b62ec0ac45420912494315c9078026ff6dedb7d69d2bea21c3ad0bb9"
+    },
+    {
+      "byte_count" : 439,
+      "relative_path" : "content/00000000-0000-4000-8000-000400000001.png",
+      "sha256" : "aecf2b5bece650205a6c3234959e6c93d0bc26034e268dc4e45b97a6cacef35b"
+    },
+    {
+      "byte_count" : 1369,
+      "relative_path" : "content/00000000-0000-4000-8000-000400000002.jpg",
+      "sha256" : "485acaeb6cd6758057cca78ff3ee1e7dd22c1efbadc6a09aa7888086d0e72236"
+    },
+    {
+      "byte_count" : 812,
+      "relative_path" : "content/00000000-0000-4000-8000-000400000003.pdf",
+      "sha256" : "9c97b010e8470e59469497a110ac2b46e362df63d05d96c78136239761b28209"
+    }
+  ],
+  "schema_version" : 1
+}

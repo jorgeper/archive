@@ -1,0 +1,47 @@
+/* The Overview (spec §4.1, mockup overview-v3): stacked sections on the left, live activity on the right. */
+
+.overview { min-height: 100%; }
+.overview__section + .overview__section { border-top: 1px solid var(--bg3); }
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--row-h);
+  padding: 0 12px;
+  color: var(--fg1);
+  background: var(--bg1);
+  border-bottom: 1px solid var(--bg3);
+  white-space: nowrap;
+  user-select: none;
+}
+.section-head__title {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.section-head__right { display: flex; align-items: center; gap: 4px; margin-left: auto; color: var(--fg2); }
+.section-head__link { color: var(--accent); }
+.section-head__link:hover { text-decoration: underline; }
+.section-head__icon { color: var(--fg2); padding: 0 2px; }
+.section-head__icon:hover { color: var(--fg0); }
+
+.filter-chips { display: flex; gap: 2px; }
+.filter-chip { height: 18px; padding: 0 6px; border-radius: 3px; color: var(--fg2); }
+.filter-chip:hover { color: var(--fg0); }
+.filter-chip.is-on { color: var(--fg0); background: var(--bg2); }
+
+/* Columns. */
+.cell-state { width: 90px; }
+.cell-num { width: 70px; text-align: right; color: var(--fg1); }
+.cell-actions { width: 1%; text-align: right; }
+.table td.cell-actions { padding-right: 12px; }
+.btn--sm { height: 19px; padding: 0 8px; margin-left: 4px; font-size: 11px; }
+.btn.danger { color: var(--danger); }
+
+/* The feed: monospace 11px rows (the table carries `.mono`). */
+.feed .cell-time { width: 66px; }
+.feed .cell-agent { width: 78px; }
+.feed__row { cursor: pointer; }

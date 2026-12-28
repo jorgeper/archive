@@ -1,0 +1,60 @@
+/* The Server tab (spec §4.4): full width, stacked sections (Status, Auth, Config, Log, App). */
+
+.server-tab { height: 100%; overflow-y: auto; outline: none; }
+
+.server-section { border-bottom: 1px solid var(--bg3); }
+.server-section__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--row-h);
+  padding: 0 14px;
+  white-space: nowrap;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--bg3);
+}
+.server-section__title { margin: 0; font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--fg1); }
+.server-section__meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.server-section__actions { display: flex; gap: 4px; margin-left: auto; }
+.server-section__body { padding: 8px 14px 10px; }
+.server-section__body .disconnected { padding: 4px 0; }
+
+.server-auth__setup {
+  margin: 0;
+  padding: 6px 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--fg1);
+  background: var(--bg0);
+  border: 1px solid var(--bg3);
+  border-radius: 3px;
+}
+
+.server-config { max-width: 560px; }
+.server-config .form-row { grid-template-columns: 168px minmax(0, 1fr); }
+.server-config__select { width: 168px; }
+.server-config__buttons { display: flex; align-items: center; gap: 6px; min-height: 22px; }
+.server-config__unsaved { margin-left: 4px; }
+.server-config__restart { display: flex; align-items: center; gap: 8px; min-height: 22px; margin-top: 4px; }
+
+.server-unavailable { display: flex; align-items: center; gap: 10px; min-height: 22px; }
+.server-unavailable__reason { color: var(--fg1); font-family: var(--mono); font-size: var(--mono-size); }
+
+.server-log__head { display: flex; align-items: center; gap: 10px; min-height: 22px; margin-bottom: 4px; }
+.server-log__path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-log__head .btn { margin-left: auto; }
+.server-log__lines {
+  height: 260px;
+  overflow-y: auto;
+  padding: 4px 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--fg1);
+  background: var(--bg0);
+  border: 1px solid var(--bg3);
+  border-radius: 3px;
+}
+.server-log__line { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.server-app { max-width: 760px; }
+.server-app__prerequisite { margin: 6px 0 0; }

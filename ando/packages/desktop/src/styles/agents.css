@@ -1,0 +1,80 @@
+/* The Agents tab (spec §4.3, mockup tabs-v2-state-colour "Agents"): list | header, form, sub-tab strip, sub-tab. */
+
+/* ---- list --------------------------------------------------------------------------------------------- */
+
+.agent-list { min-height: 100%; }
+.agent-list__head { gap: 10px; }
+.agent-list .table th.cell-num { text-align: right; }
+/* Agents with nothing running or waiting: the name steps back a shade, as the mockup's idle rows. */
+.agent-row--quiet .cell-name { color: var(--fg1); }
+
+/* ---- detail ------------------------------------------------------------------------------------------- */
+
+.agent-detail { display: flex; flex-direction: column; min-height: 100%; }
+
+.agent-head {
+  display: flex;
+  align-items: center;
+  flex: 0 0 34px;
+  gap: 12px;
+  height: 34px;
+  padding: 0 14px;
+  white-space: nowrap;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--bg3);
+}
+.agent-head__name { margin: 0; font-size: 13px; font-weight: 600; }
+.agent-head__meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.agent-head__actions { display: flex; margin-left: auto; }
+
+/* ---- form --------------------------------------------------------------------------------------------- */
+
+.agent-form { padding: 10px 14px 12px; max-width: 760px; }
+.agent-form__readonly { color: var(--fg1); background: var(--bg0); cursor: default; }
+.agent-form__readonly:focus { border-color: var(--bg3); }
+.agent-form__prompt { min-height: 92px; }
+.agent-form__buttons { display: flex; align-items: center; gap: 6px; min-height: 22px; }
+.agent-form__unsaved { margin-left: 4px; }
+.agent-form__picker { position: relative; z-index: 5; margin-top: 2px; }
+
+.agent-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 22px; }
+.agent-chips .chip__x { padding: 0 0 0 2px; }
+.agent-chips .chip__x:hover { color: var(--danger); }
+.agent-chips__add { color: var(--accent); font-size: 11px; padding: 0 4px; }
+
+/* ---- sub-tabs ----------------------------------------------------------------------------------------- */
+
+.agent-subtabs {
+  display: flex;
+  flex: 0 0 var(--row-h);
+  height: var(--row-h);
+  background: var(--bg1);
+  border-top: 1px solid var(--bg3);
+  border-bottom: 1px solid var(--bg3);
+}
+.agent-subtab { padding: 0 12px; height: var(--row-h); font-size: 11px; color: var(--fg1); }
+.agent-subtab:hover { color: var(--fg0); }
+.agent-subtab.is-on { color: var(--fg0); box-shadow: inset 0 -2px var(--accent); }
+.agent-subtab:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+
+.agent-subpanel { flex: 1 1 auto; min-height: 0; }
+.agent-subbar { display: flex; align-items: center; gap: 10px; min-height: var(--row-h); padding: 0 14px; white-space: nowrap; }
+.agent-subbar > .dim { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.agent-subbar__actions { display: flex; margin-left: auto; }
+
+.agent-pre {
+  margin: 0;
+  padding: 8px 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--fg1);
+  background: var(--bg0);
+  border-top: 1px solid var(--bg3);
+}
+
+.agent-hits { margin: 0; padding: 4px 14px; list-style: none; line-height: 1.6; }
+.agent-memory__entry { border-top: 1px solid var(--bg3); }
+
+.agent-cost__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding: 4px 14px 12px; }
+.agent-cost__title { margin: 0 0 4px; color: var(--fg1); }
+.agent-cost__line { white-space: pre; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; }

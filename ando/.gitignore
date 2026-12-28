@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+coverage/
+.ando-test/
+
+
+# desktop (Tauri) build output
+packages/desktop/src-tauri/target/
+packages/desktop/src-tauri/gen/
+packages/desktop/types/

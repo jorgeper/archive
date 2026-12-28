@@ -1,0 +1,46 @@
+/* Every animation runs only through an .is-live modifier, so a stopped thing is still. */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 0%, transparent); }
+}
+
+@keyframes ribbon {
+  from { background-position: 0 0; }
+  to { background-position: -200% 0; }
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.pulse.is-live { animation: pulse 1.4s ease-in-out infinite; }
+.glow.is-live { animation: glow 2s ease-out infinite; }
+.ribbon.is-live {
+  background-image: var(--brand-gradient);
+  background-size: 200% 100%;
+  animation: ribbon 2.4s linear infinite;
+}
+.shimmer.is-live { animation: shimmer 1.2s ease-in-out infinite; }
+.bar.is-live { animation: bar 1.8s ease-in-out infinite; }
+.spin.is-live { animation: spin 0.9s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+  .ribbon.is-live { background: var(--running); }
+}

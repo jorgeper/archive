@@ -1,0 +1,44 @@
+/* The Inbox, Skills, MCP and Memory tabs (spec §4.4): list | detail. */
+
+.small-list { min-height: 100%; }
+.small-list .table th.cell-num { text-align: right; }
+.small-memory-head { gap: 10px; }
+.small-hits-head { padding: 4px 12px; }
+
+.small-detail { display: flex; flex-direction: column; min-height: 100%; }
+.small-head {
+  display: flex;
+  align-items: center;
+  flex: 0 0 34px;
+  gap: 12px;
+  height: 34px;
+  padding: 0 14px;
+  white-space: nowrap;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--bg3);
+}
+.small-head__name { margin: 0; font-size: 13px; font-weight: 600; }
+.small-head__meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.small-head__actions { display: flex; margin-left: auto; }
+
+.small-body { padding: 10px 14px 12px; }
+.small-desc { margin: 0 0 8px; }
+.small-field { display: flex; gap: 12px; min-height: 22px; align-items: baseline; }
+.small-field__label { flex: 0 0 96px; }
+.small-field__value { min-width: 0; overflow-wrap: anywhere; }
+.small-sub { margin: 12px 0 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--fg1); }
+.small-files { margin: 0; padding: 0; list-style: none; line-height: 1.6; color: var(--fg1); }
+.small-env { border-collapse: collapse; }
+.small-env td { padding: 1px 16px 1px 0; }
+
+.small-pre {
+  margin: 0;
+  padding: 8px 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--fg1);
+  background: var(--bg0);
+  border-bottom: 1px solid var(--bg3);
+}
+.small-edit { margin: 8px 14px; min-height: 220px; width: calc(100% - 28px); }
+.small-error { margin: 6px 14px 0; color: var(--danger); }

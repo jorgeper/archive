@@ -1,0 +1,26 @@
+{
+  "name": "@ando/supervisor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./bin/ando-supervisor.js": "./bin/ando-supervisor.js"
+  },
+  "bin": {
+    "ando-supervisor": "./bin/ando-supervisor.js"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@ando/core": "workspace:*",
+    "@ando/protocol": "workspace:*",
+    "@ando/runtime-claude": "workspace:*",
+    "@ando/runtime-fake": "workspace:*",
+    "zod": "4.6.7"
+  }
+}
