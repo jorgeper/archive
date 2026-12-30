@@ -1,0 +1,214 @@
+---
+name: dev-dispatch
+description: Use when the person asks for an item to get a session of its own ("start gargoyle 5", "start 5 with codex", "dispatch 22", "open a session for the themes page"), tells a session it is the planner ("you are the planner"), asks the planner about the sessions ("what is waiting on me", "tell daemon 385 it is done") or picks from its board of lanes ("go", "three at once", "crank lane 2 up"), asks for a review by another session ("review it with codex", "have another session review it"), asks for a session to think with and no issue ("brainstorm jackrabbit", "what next in jackrabbit", "you are a thinker"), or says or asks what agents run on ("releasers are always Sonnet", "what runs on what"). Also for a session whose message says it is in a lane, or is a releaser, runner, reviewer or thinker, for a release, install, cleanup or setup asked of the planner, and for a dispatched session, when dev-start or dev-done sends it here. Not for work in the session that was asked ("work on 22" is dev-start).
+---
+
+# A session for each item
+
+One item is one worktree and one session. A session that takes the next thing as well fills its context,
+and nothing says which session holds which item. So an item is **dispatched**: its worktree is made, and a
+new session is opened in it with the issue as its first message. The session that was asked goes on with
+what it was doing.
+
+Where an item stands is in its issue, its branch and the terminal app, never in a session's memory. Any
+session, the planner included, can be closed and replaced with nothing lost. A dispatched session does not
+depend on the one that started it.
+
+| This session | Read |
+|---|---|
+| was asked to start an item's session | "Starting a session", below |
+| is the planner, or was told to be | `planner.md`, beside this file, then "Starting a session" when it starts one |
+| is the planner, and shows its plan, or was told "go", a lane's number, "three at once", "run it anyway", or what a lane is to run on ("crank lane 2 up", "lane 2 on Fable") | `board.md`, beside this file |
+| is the planner, and a release or an install is due | `releaser.md`, beside this file, "Opening one" |
+| is the planner, and a cleanup or a setup of a repo is due | `runner.md`, beside this file, "Opening one" |
+| was told it is a runner, or its terminal has the label `dev.run` for a cleanup or a setup (`<repo>/cleanup`, `<repo>/setup`) | `runner.md`, beside this file, from "What every runner does", and nothing below |
+| was told it is a releaser, or its terminal has the label `dev.run` for anything else | `releaser.md`, beside this file, from "What the releaser does", and nothing below |
+| was asked for a session to think with, with no issue named ("brainstorm jackrabbit") | `thinker.md`, beside this file, "Opening one" |
+| was told it is a thinker, or its terminal has the label `dev.think` | `thinker.md`, beside this file, from "What a thinker does", and nothing below |
+| was asked for a review by a session that did not write the item ("review it with codex", "have another session review it") | `reviewer.md`, beside this file, "Opening one" |
+| was told it is a reviewer, or its terminal has the label `dev.review` | `reviewer.md`, beside this file, from "What a reviewer does", and nothing below |
+| was told what a kind of agent runs on, or which harness things run on, or was asked ("releasers are always Sonnet", "workers are picked for me", "light work runs on Haiku", "everything on copilot", "tofu on claude", "what runs on what") | `models.md`, beside this file |
+| was dispatched (`dev-start` and `dev-done` say how it knows), or was given a lane | `dispatched.md`, beside this file, and nothing below |
+
+**A new kind of session** gets its rows here, and a label from its start that says what the top line of
+its row in jackrabbit's list needs: what it does, and of which repo (`dev.run=jackrabbit/cleanup`). What is
+only known later, as a release's version may be, it writes there itself once it is known.
+
+## Starting a session
+
+"Start gargoyle 5" names a repo and an issue; "start 5" means the repo this session is in, and to a
+planner with a board the lane 5 on it (`board.md`, "A lane's name is a number"). A harness may
+be named for that one ("with copilot", "with codex"). With none named it is the one the person set: for
+everything, or for its repo (`models.md`, beside this file, "Which harness").
+
+1. **Find the repo's main checkout.** A named repo is `<the folder in ~/.config/dev/home>/<its name>`; not
+   there: say so, and stop. Read the `## How work is done here` section of its `AGENTS.md` for the
+   **Worktrees** row. Without the section: say "this project is not set up for the dev skills yet", and
+   stop. Every command below is given that folder (`git -C <main> ...`): this session stays where it is.
+2. **Read the issue's title and how hard it is, and no more**, with the command in `dev-issues`, "How hard it
+   is": a lane of the board has that already. The new session reads the rest. A closed issue: say so, and ask before going on.
+3. **Is it started already?** `git -C <main> worktree list`, and for an issue in no worktree's name the
+   check in `dev-start` ("Starting", step 2).
+   - A worktree holds it and a session is in it (step 5 says how sessions are read): start nothing. Say
+     which tab has it and what its status is.
+   - A worktree holds it, and a tab of it is a plain shell that a restart left (`python <the dev-restart skill's
+     folder>/after.py --all` names it, with the line to type): open no second one. Its conversation is opened again there,
+     as `planner.md`, "After a restart", says.
+   - A worktree holds it and no session is in it: go to step 5 with the "go back" message.
+4. **Make the worktree**, as `dev-start` names it (`<slug>` is the issue's number and two or three words),
+   from the local `main`:
+
+   ```sh
+   git -C <main> worktree add -b work/<slug> <worktrees folder>/<slug> main
+   ```
+
+   The project's **After making a worktree** row is left to the new session.
+5. **Open the session in the worktree's folder**, with Herdr when its window is open (`herdr-app ls`
+   answers), and by hand otherwise ("Without Herdr").
+
+   | The harness | `argv` |
+   |---|---|
+   | Claude Code, Copilot CLI | what `python <this folder>/models.py argv <kind> --repo <the item's repo>` prints: the harness with its model and its effort. For a lane of the planner's board `python <this folder>/board.py argv <lane>` |
+   | Codex | `["codex","--no-daemon"]` |
+
+   The first is never written by hand, and it is one list for both. **Which harness** is the person's setting: the one
+   their repo says, or the one everything runs on (`models.md`, beside this file, "Which harness"). It is
+   not the one this session runs in. A session with no repo, a thinker over several say, leaves `--repo`
+   out and gets what everything runs on. One they named for this session ("start 5 with copilot") is added
+   as `--harness copilot`, and holds over the setting. Codex is opened only when they name it.
+
+   **Every session in Claude Code and in Copilot is given its model and its effort**, in every repo,
+   whatever this machine's default is: a `/model` typed in one session would otherwise be the next one's.
+   Which they are is in one file, which the person sets (`models.md`, beside this file). It is read for
+   each session that is opened, never remembered, and no other text counts. In Copilot a model runs as
+   Copilot's version of it, and one that Copilot does not have has another in its place: the script says
+   that beside the list, so tell the person.
+   - **`<kind>`** is `worker` for an item's session, `thinker`, `reviewer`, or `releaser`, also for any
+     other runner. A worker's has how hard its issue says the work is after it: `argv worker light`. The hardest
+     of several, and nothing for one that does not say: that is usual work. It counts only while the workers are picked.
+   - **A model or an effort the person names** is for that session only, and is added. A model named alone brings its
+     own effort, not the kind's (`models.md`): "start 5 with opus"
+     is `argv worker --model opus`, "start 5 at extra high" is `argv worker --effort xhigh`, "brainstorm
+     jackrabbit on Fable" is `argv thinker --model fable`. "Crank it up" is the same model with one step more
+     effort: "start 5, cranked up" is `argv worker --up`. Where that does nothing, on Fable say, the list is
+     printed all the same, and why stands beside it: tell the person. With an effort they named there is no
+     `--up`. For a lane it is said to the board first
+     (`board.md`, "What a lane runs on"). After "with" or "on", the name of a harness is a
+     harness, and anything else is a model: "start 5 with copilot on sonnet" is `argv worker --repo <repo>
+     --harness copilot --model sonnet`. A model named alone changes no harness: it runs in the one the
+     setting gives, as that one's version of it.
+   - **A worker is told that the person said so**, as the last sentence of its first message, in exactly these
+     words: `The person cranked this session up.` when it was opened one step higher, and `The person named what
+     this session runs on.` when they named a model or an effort, also when they said both. A lane has it when its row
+     says "cranked up by you" or "you said so". The issue then says why, once the item lands (`ran.py` reads it).
+     In no other case is there such a sentence, and never one for Codex, which gets no model and no effort
+     from here. A session in Copilot has it as one in Claude Code does.
+   - **Refused:** it prints no list, and says why. Open nothing, and tell the person.
+   - Codex gets no model and no effort from here: when one is named for it, say that it was not passed
+     on.
+   - **A Copilot session is started in Copilot's yolo mode**, which the list holds: it asks the person
+     before nothing, also not before a push or before it deletes something. Claude Code goes by the
+     person's own setting. For Copilot the list ends with the word that takes a first message, so its
+     tab is opened as any other, with `--task`.
+   - A reviewer (`reviewer.md`, beside this file) runs on the harness the person named for it, or the one
+     the setting gives its item's repo when they named none.
+
+   `herdr-app ls` lists the spaces, their tabs, and each tab's terminals with their status. A session is
+   "in" a worktree when its terminal's labels name it (`hc get <t> --json`: `dev.item`, or the list in
+   `dev.items`), when its tab is called after the worktree, or when its terminal's folder
+   (`foreground.cwd`) is under it. A terminal with the label `dev.review`, or in a tab called
+   `review-<slug>`, is a reviewer (`reviewer.md`, beside this file): it sits in an item's worktree and
+   is not that item's session. The new tab goes in the repo's space: the one
+   called after the repo, on this computer. The tab is called `<slug>`, and `--focus false` keeps the
+   screen where it was:
+
+   ```sh
+   herdr-app do tab.new --name <slug> --space <the space's id> --folder <folder> --argv '<argv>' --task "<first message>" --focus false
+   # with no space called after the repo, one is made:
+   herdr-app do space.new --name <repo> --folder <folder> --tab <slug> --argv '<argv>' --task "<first message>" --machine "" --focus false
+   ```
+
+   The first message, for a new item:
+
+   > Work on issue #\<n>, as the dev-start skill says. Its worktree is already made and this session is in
+   > it: \<folder>, on the branch work/\<slug>. It is new: run this repo's 'After making a worktree' step if
+   > it has one. Commit on that branch as the work goes. Before you give it back, use it as the dev-prove
+   > skill says.
+
+   For a worktree that had no session ("go back"):
+
+   > Go back to \<slug>, as the dev-start skill says: this session is in its worktree, \<folder>. Its issue
+   > is #\<n>. Read where it stands and say so. Change nothing yet.
+
+   For an item in a lane the person picked, the lane's steps are added to either message (`board.md`,
+   "Running a lane"), and "Change nothing yet." is left out of the second. Whatever is added, the sentence that the
+   person said what it runs on, when there is one, comes last.
+
+   **No first message holds a double quote**, on any machine. On Windows the session is started through
+   Windows PowerShell 5.1, which cuts a message at each one: the session gets the part before the first,
+   and works from that. What would stand in double quotes, a name or the person's words, stands in single
+   ones ('it is done'), and a double quote inside their words becomes a single one. Single quotes and
+   apostrophes arrive whole. A message does not end in a backslash either: it arrives as a double quote.
+6. **Mark it as dispatched.** The command printed the new terminal's address. Put the item on it, and the
+   planner's address when there is a planner: this session when it is the planner, else the session in a
+   tab called `planner`.
+
+   ```sh
+   hc label <terminal> dev.item=<repo>/<slug> dev.planner=<the planner's address>
+   ```
+7. **Check that it really started**, once, a few seconds later: `hc get <terminal> --json` for its status,
+   and `hc read <terminal> --lines 0` for its screen. A reply from `herdr-app` means a terminal was made,
+   not that the harness is working.
+   - `working`: it started.
+   - `blocked`, or a question on its screen ("Trust this folder?", a sign-in): the first message was not
+     read yet. Say which tab waits, and what it asks. The answer is the person's: send no key.
+   - Its program has ended: say so, with the last lines of its screen.
+8. **Check that it got its first message whole.** In the JSON of step 7, `foreground.argv` is what the
+   harness was started with: the program, its own arguments, then the first message as it arrived.
+   - One entry, the same as what was sent: it is whole.
+   - Shorter, or spread over several entries: it was cut, and the session works from a part. Send it whole
+     at once, with single quotes where it held double ones, and tell the person, also when the send is
+     refused:
+
+     ```sh
+     hc send <terminal> "The first message of this session arrived cut short. Whole, it reads: <the first message>"
+     ```
+   - No message in it (the harness is not yet the program in front, or is started another way): it cannot
+     be told. Say nothing.
+9. **Say** one or two lines: the item with its issue number, the tab and the space it is in, the harness
+   with its model and effort and why, in the words of a lane's row ("Sonnet medium, light"; `board.md`, "What a lane
+   runs on"), whether it started, and, in a few words, that it is outside the goals that
+   are now when it is (`dev-goals`, "Now, next and later"). Then go on with what this session was doing. The item is the new
+   session's from here: do not read its issue, and do not work on it.
+
+Several items asked for at once ("start jackrabbit 5 and 7") are a session each, unless the person says
+they go together: then one worktree, as `dev-start` has it, and one session.
+
+## Without Herdr
+
+No `herdr-app`, or no window open. Make the worktree as above, then print the two lines that open the
+session, for the person to run in a terminal of their own:
+
+```sh
+cd <folder>
+<harness> "<first message> You were dispatched: when the item lands, end as the dev-dispatch skill says."
+```
+
+`<harness>` is the list that "Starting a session", step 5, gives, written as a command
+(`claude --model … --effort …`; Copilot's ends with the word that takes the first message). Codex is its
+name alone. Nothing can be checked from here: say so.
+
+## What jackrabbit still reads here
+
+"+ Start" in jackrabbit takes a model and an effort from the two lists below, until it reads the file. They
+are what the file starts with, and do not follow it. No agent goes by them.
+
+| An item's session | |
+|---|---|
+| Claude Code | `["claude","--model","claude-opus-5-6","--effort","medium"]` |
+
+A thinker: `["claude","--model","claude-opus-5-6","--effort","high"]`
+
+## Left for later
+
+- Sessions on another machine. Everything here is this computer's.

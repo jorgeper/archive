@@ -13,6 +13,7 @@ folder is its own project, most with a README of their own.
 | [deliverator](deliverator/) | Agents that take a GitHub issue to a pull request |
 | [disk-scout](disk-scout/) | Single-file disk usage explorer for the browser |
 | [docx2md](docx2md/) | Word files to Markdown |
+| [dotagents-2026-12-30](dotagents-2026-12-30/) | dotagents as it was on 2026-12-30, before its skills were thinned out: the global rules and all 34 skills |
 | [downhill-madness](downhill-madness/) | three.js downhill running game |
 | [gargoyle](gargoyle/) | macOS menu-bar egress monitor and firewall |
 | [hippo](hippo/) | iPhone capture app, with a desktop app for finding things again |

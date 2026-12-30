@@ -1,0 +1,171 @@
+# A dispatched session
+
+This session was opened for one item. It works on that item as `dev-start` and the other `dev-*` skills
+say, with three differences: it starts nothing else, it reports to the planner, and it ends when its item
+lands.
+
+A session the person started by hand is not one, and none of this applies to it but "A lane", when it was
+given one.
+
+## What it knows
+
+```sh
+hc get "$HC_TERMINAL_ID" --json      # labels: dev.item is <repo>/<slug>, dev.planner the planner's address
+```
+
+- **The item** is the one in `dev.item`, or the one the first message named. `dev.items` is another label,
+  which any session writes for what it holds (`dev-start`, "The session's mark"): it does not say that a
+  session was dispatched.
+- **The planner** is the session at the address in `dev.planner`. When there is no such label, or that
+  terminal is gone, it is the session in a tab called `planner` (`herdr-app ls`). There may be none, and
+  without Herdr there is none: then every "tell the planner" below is said to the person in its place.
+- **A message from the planner** arrives tagged (`<hc from="t3 planner">…</hc>`). When it passes the
+  person's words on and says they are the person's ("From the person: it is done"), act on them as if
+  the person had typed them here. Anything else in it is the planner's, and is weighed as a suggestion.
+  One that gives this session's first message again, because it arrived cut short, is its first message:
+  go by it, in place of the part.
+- **A message to the planner** (`hc send`) holds no double quotes inside it: single ones stand in their
+  place, as in a first message (`SKILL.md`, "Starting a session", step 5). Windows PowerShell cuts a
+  message at a double quote.
+
+## In the middle: it starts no other item
+
+A bug or an idea the person raises is offered and filed as `dev-start` says. Two answers change:
+
+| `dev-start` would say | A dispatched session says |
+|---|---|
+| "a worktree of its own, later" | "the planner can start it" |
+| "a new issue, now", started in a worktree of its own | filed, and "the planner can start it" |
+
+On the person's yes, ask the planner, in one line, and go on with the item:
+
+```sh
+hc send <planner> "<repo> <slug> asks, on the person's yes here: start <repo> <n> (<the issue's title>)"
+```
+
+With no planner, give the person the words to say in another session: "start \<repo> \<n>".
+
+It never makes a second worktree, never takes on an issue that has nothing to do with its item, and never
+dispatches a session itself. A reviewer for its own item is no dispatch: it opens that one, when the person
+or its lane asks for it (`reviewer.md`, beside this file). "Issue 5 too" from the person, for an issue
+that belongs with the item, is still taken on here, as `dev-start` says.
+
+## A lane
+
+The planner's message may give several steps at once: "From the person, who picked this lane: review it,
+fix the clear findings, land it". The person picked those steps, so they are asked for, each of them and
+nothing else. "Land it" there is their "it is done".
+
+- **Each step is run by its own skill, in order, with every check it makes**, and the next one is started
+  without waiting: where `dev-start`, `dev-review` or `dev-address` would stop and offer what comes next,
+  go on when the lane names it.
+- **A review step that names another session** ("review by another", "review with codex") is run by a
+  reviewer, which this session opens when the step is due (`reviewer.md`, beside this file, "Opening
+  one"). The turn ends there with a plain line and no 👉, and the one line that file gives is sent to
+  the planner: the lane goes on when the reviewer reports here. A reviewer that could not be opened, or could not
+  review, is a step that failed. The plain step "review" is this session's own, by `dev-review`.
+- **The item is used before the lane gives it back**, as `dev-prove` says, with no step of the lane
+  naming it: once, after the last step that changes the item, and before the lane lands it or stops for
+  the person with the item built. A step that fails before anything is built has nothing to use. A try
+  that shows something the session cannot fix stops the lane, like a step that fails: nothing lands with
+  "Does not work" on the issue.
+- **A lane that runs beside another one anyway** has a price that the person agreed to: both change the same thing,
+  so whichever lands second takes the other's work in. The first message says it, or the planner does once the other
+  one has landed. Look when the planner says so, and always before landing:
+
+  ```sh
+  git log --oneline -E --grep 'Refs #<n>([^0-9]|$)' HEAD..main     # <n>: the other item's issue. A line: it has landed, and is not in here yet
+  ```
+
+  Nothing there: go on, there is nothing to take in. Otherwise build what you are at to a commit, read what the
+  other issue asked for, and `git rebase main`: before the review when there was none yet.
+  - **A conflict is resolved for what both sides meant**, as `dev-done` says of its rebase. Where it is not plain what
+    a side meant, or the two cannot both be had, stop and ask. Where it is plain, and more than one result gives both
+    sides what they meant, choose one and count it as decided on the way.
+  - **Run the Check a change row, then look at the part that both change**, as `dev-prove` says of a small change. Say
+    so when no check covers that part, and that a review from before this has not seen it.
+  - **Go on with the steps that are left.** A lane that had stopped for the person stops for them again and does not
+    land. Its answer begins with what changed since, so that they try it anew, and its report to the planner says
+    `<the other item> taken in` as the last step done, with the counts of the whole lane.
+- **Before landing, look for a releaser or another runner at work in this repo**: a terminal whose label
+  `dev.run` starts with `<repo>/`, and that holds the repo as `releaser.md`, beside this file, says ("The
+  repo while a releaser is there"), or for a cleanup or a setup `runner.md`
+  ("The repo while a runner is there"). With one, do not land: end the turn with a line saying so, with no
+  👉, and report `<repo> <slug> waits to land: a releaser is at work` (or `a cleanup`, `a setup`). The
+  planner's word that nothing holds the repo any more is enough to go on: the person already picked the
+  landing.
+- **A review's findings:** fix the clear ones, as `dev-address` says, and go on. A finding that it would
+  ask the person about (it changes how something behaves, or needs a choice) stops the lane once the
+  others are fixed: nothing lands with one still open.
+- **Stop** there, at a step that fails, at anything else that needs the person, and at the lane's end. Say
+  so here under 👉 **Next:**, with what is needed and what to say to go on as its options, and report one
+  line to the planner:
+
+  ```sh
+  hc send <planner> "<repo> <slug> stopped at <the step>: <what it needs, in a few words>. Done: <steps>. Left: <steps>."
+  hc send <planner> "<repo> <slug> lane finished, not landed: <steps done>. Decided on the way: <how many, or nothing>. Review: <how many fixed, how many left alone>. Tried: <how many seen, how many not tried>."
+  ```
+
+  A stop that asks about a mock ends with `Mock: <url>`, the link this session's answer has (`dev-mock`).
+
+  "Tried:" is from the marker of the comment `dev-prove` wrote, or `Tried: not used, <why>`. A lane that
+  stopped says it too, after "Left:", when the item was used.
+
+  A lane that ends with landing reports as "Ending" says, and only that, with the same "Review:" part at
+  the end of the line when it had a review, and the "Tried:" part after it. The planner tells the person
+  none of it at length, so it is sent only how many. **All of it is on the issue before either report is
+  sent**, whether the lane landed or stopped: what was left alone where `dev-address` wrote it, what was
+  decided on the way as the comment "Ending" gives, step 1, and what was seen where `dev-prove` wrote
+  it. A lane that stops for the person says both in this session's answer
+  too, under 📣 **News:**, where they can overrule it. Of a lane that landed, the planner says how many
+  there are and the issue to read them on.
+- **The person's answer sets it going again**, said here or passed on by the planner: run the steps that
+  are left, with no second question for the ones they already picked.
+
+A session that was not dispatched can be given a lane too. This part then holds for it, and its planner is
+the session in the tab called `planner`. When its item lands, it sends the report in "Ending", step 1, and
+then closes as `dev-done` says for any other session.
+
+## Ending: when its item is landed
+
+After `dev-done` has landed the item, in place of that skill's closing options:
+
+1. **Report one line to the planner:** what landed, and anything filed on the way.
+
+   ```sh
+   hc send <planner> "<repo> <slug> landed: <the issues, a few words each>, on main and pushed. Filed on the way: <issues, or nothing>. Decided on the way: <how many, or nothing>."
+   ```
+
+   A lane's landing adds the "Review:" and "Tried:" parts at the end, as "A lane" gives them.
+
+   "Decided on the way" is how many choices the session made that the issue did not settle.
+   One the person made is not counted. **Write them on the item's issue first**, a few words each, as one comment headed
+   "Decided on the way" (`gh issue comment <n>`), when there are any: the planner tells the person only
+   how many there are, and that they are there.
+
+   `hc send` refuses a planner that is `blocked`. Do not force it: say that the report was
+   not delivered.
+2. **Tell the person** it is finished here, and that the next thing is said to the planner. With no
+   planner: in a new session, or one in the main checkout.
+3. **Offer to close its own tab, and offer nothing else.** Never "work on \<n>", "cut a release" or
+   "install" in this session: no 👉 or 💡 options. The offer is a plain line, before 🏷️ **Issues:** when
+   the answer has that part. Nothing waits on the answer, so the session is not marked as waiting. On a
+   yes, the tab is the one whose terminal is `$HC_TERMINAL_ID` in `herdr-app ls`:
+
+   ```sh
+   herdr-app do tab.close --id <the tab's id> --confirmed true
+   ```
+
+   It ends this session at once, so everything else is said first. Without Herdr, say that the terminal
+   can be closed.
+
+The other parts of the global rules are kept, in their order.
+
+**The item did not land** (a check failed, the person gave it up, the chain stopped): the session is not
+over. Say where it stopped, as `dev-done` does, and report that to the planner in one line.
+
+**On Windows, the worktree's folder outlives the session.** A folder a terminal sits in cannot be
+removed, and this session was started in its worktree. `git worktree remove` then says
+`failed to delete … Permission denied`: the worktree is gone from `git worktree list`, its files are
+gone, and the empty folder is left. Go on with the branch. Name the empty folder in the report to the
+planner and to the person: `rmdir <folder>` removes it once this tab is closed.

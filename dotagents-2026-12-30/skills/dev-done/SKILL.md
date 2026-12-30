@@ -1,0 +1,263 @@
+---
+name: dev-done
+description: Use when the person says an item worked on in a worktree is finished or is to be given up ("foo is done", "we're done with issue 22", "land this", "finish this item", "drop foo", "throw that worktree away"), or says that landed work does not work after all ("issue 21 is still broken", "reopen 21"). Done lands the item, pushes `main`, closes its issues and removes the worktree. Not for starting an item (dev-start), and not for releasing or installing (dev-release, dev-install).
+---
+
+# Finishing an item
+
+An item started with `dev-start` lives in a worktree on the branch `work/<slug>`. One thing said ("22 is
+done", "land 22", "complete 22") runs the whole chain: its commits go on `main`, `main` is pushed, its
+issues are closed, and the worktree and branch are removed. The person forgets the later steps when they
+are separate, so none of them is left for a second ask.
+
+## First
+
+1. **The repo's own skill wins.** When the repo has a skill of its own for finishing work (`work-done` in
+   `.claude/skills` or `.agents/skills`), follow that one and stop reading this.
+2. **Read the project's section**: the heading `## How work is done here` in `AGENTS.md`. Not there: say the
+   project is not set up for the dev skills and offer `dev-setup`. On a no, stop.
+3. **Know where you are**, from git and not from memory:
+
+   ```sh
+   git rev-parse --show-toplevel                 # the checkout this session is in
+   git worktree list --porcelain | head -1       # <main>, the main checkout: always the first entry
+   ```
+
+## Rules
+
+- **Only when the person says so**, for that item. "Looks good" about a change is not "it is done".
+- **Saying done is the yes for landing and for pushing `main`.** It is not a yes for a release or an
+  install: those are asked for separately, each time (`dev-release`, `dev-install`). A bundle
+  the person picked names each of them: see "A bundle of steps". "Land it, do not push" lands it and
+  skips step 7.
+- **The chain stops where something fails**, and says where: what is done, what is not, and what to say to
+  go on. A step after the failed one is never run. Said again, done goes on from where it stopped.
+- **Done closes the issue.** It is closed by this skill, with a comment, once its commits are pushed, and
+  never by a commit's words (`Refs`, not `Fixes` or `Closes`).
+- **Only this item's things are touched.** Changes in the main checkout that are not committed, and other
+  worktrees, are another session's: leave them as they are. When they are in the way, stop and say.
+- **Nothing is thrown away without being shown first.**
+
+## Done
+
+Which item: the worktree the session is in, or the one named. With several and none named, ask.
+
+Done is said of the worktree: everything in it lands together. Which issues it holds is read from its
+commits, not its name:
+
+```sh
+git log --format=%B main..work/<slug> | grep -oE "Refs #[0-9]+" | sort -u
+```
+
+When the person names one issue of several, say which others would land with it and ask whether all of it
+is done. Landing one alone means splitting its commits out, and only when they ask for that.
+
+1. **Nothing left lying.** `git status --short` in the worktree. Changes not committed: show them, and
+   commit them as part of the item or ask.
+2. **Note the review**, for the report, before the rebase gives the commits new names. For each issue the
+   commits name:
+
+   ```sh
+   gh issue view <n> --json comments --jq '.comments[].body' | grep -oE '<!-- (dev|spacemonkey)-(review|address|prove) [^>]*-->'
+   ```
+
+   One of: never reviewed; reviewed, with how many findings are still `open` in the last answer to the
+   last review; reviewed and fully answered. This is said in the report and asks nothing: a review is
+   never required.
+
+   **And the try**, from the last `<!-- dev-prove commit=… seen=… not=… broken=… -->` on any of those
+   issues: `dev-prove` writes it on one of them, and it counts for the whole item. When its commit is
+   `HEAD` (`git rev-parse HEAD` in the worktree), or only what nobody can use came after it (a test, a
+   comment, a changelog line), the item was used as it is now. Otherwise step 4 uses it, and the try is
+   the one made there. The report says how many things were seen and how many could not be tried, or that
+   there was nothing in it to use (`seen=0 not=0`). A `broken` that is not 0 is said first. A session in a
+   lane tries the item before it gets here (`dispatched.md` in the `dev-dispatch` skill's folder, "A
+   lane").
+3. **Take in what GitHub and `main` have.** `git -C <main> fetch origin`. When `origin/main` has commits
+   the local `main` lacks, `git -C <main> merge --ff-only origin/main`; when that refuses, the two have
+   parted: stop and say. Then `git rebase main` in the worktree. A conflict under `## Unreleased` in
+   `CHANGELOG.md` is two items adding lines at the same place: keep both. Any other conflict is resolved
+   for what both sides meant; when it is not plain what a side meant, stop and ask.
+4. **Use it, then check it, after the rebase.** When the rebase took in commits from `main`, first run the
+   **After making a worktree** row in the worktree, when there is one: the worktree's packages are from
+   before those commits, and one of them may have moved a dependency. It is run as `dev-release` says ("The
+   main checkout's packages"), with the worktree in the main checkout's place: nothing is said when it
+   worked, and a row that may rewrite the lockfile, a failure, or a file left behind stops the chain, with
+   the files left as they are.
+   - **Use the whole item once**, as `dev-prove` says, when step 2 found that it was not used as it is now.
+     Something that does not work and cannot be fixed there stops the chain.
+   - **Then the Check before landing row**, which is run here and not before. A check that fails stops the
+     chain too: fix it and check again, or say what failed and leave the item as it is.
+5. **Check the item against the project's rules:** a changelog line when a person would notice the change,
+   and every other section of the project's `AGENTS.md` that applies to what was built.
+6. **Read what will leave**, before anything is on `main`: `git log origin/main..HEAD` and
+   `git diff origin/main..HEAD` in the worktree, for secrets and size, as the global rules say. That is
+   this item and every commit already on the local `main` that was never pushed: name those, since they
+   go with it. Anything sensitive stops the chain here, with nothing landed.
+
+   **Then ask what the item ran on**, for the comment in step 8. This is the last moment for it: every commit is
+   made, and none is on `main` yet.
+
+   ```sh
+   python <the dev-dispatch skill's folder>/ran.py <the worktree's folder> <level> [<level> ...]
+   ```
+
+   A level for each issue the commits name: `light`, `usual` or `hard` as the issue says (`dev-issues`, "How
+   hard it is", has the command), and `unsaid` for one that does not say. It prints one line, which says what the
+   sessions that made the commits ran on. **When it prints none, it is not known:** the comment has no such line,
+   nothing is said of it, and the chain goes on. Never write one yourself, from what you believe you run on or were
+   opened with.
+7. **Put it on `main`, and push**, as the same commits, in order, with no merge commit:
+
+   ```sh
+   git -C <main> merge --ff-only work/<slug>
+   git -C <main> push origin main
+   ```
+
+   Git refuses the merge when a file the item changed has changes in the main checkout that are not
+   committed: stop, say which files, and leave both as they are. A refused push stops the chain with the
+   item on the local `main` only: say so, and what refused it. A `main` with no upstream is landed and
+   not pushed: say so and go on.
+8. **Close each issue the commits name**, with a comment: what was built for it, how it was checked,
+   whether its session used it (the try line from step 2), what was left out on purpose, and its own
+   commits. The line on what it ran on, from step 6, is a paragraph of its own in it, word for word, on each of
+   the issues. It is never a comment by itself.
+
+   ```sh
+   gh issue close <n> --comment "<the comment>"
+   ```
+
+   An issue that this item plainly does not finish (the person said so, or the issue asks for more than
+   was built) gets the comment and stays open: say which, and what is left. An issue in another repo is
+   named with its repo (`Refs owner/repo#5`) and closed there only when the person says this item
+   finishes it.
+
+   **An issue under a goal** moves that goal on. `gh issue view <n> --json parent` gives its parent's
+   url, when it has one, and nothing that says whether that is a goal. So read the parent:
+
+   ```sh
+   gh issue view <the parent's url> --json labels,body,subIssuesSummary,parent
+   ```
+
+   With the label `goal`, say the goal in one line of the closing answer, under 📣, as `dev-goals`
+   writes one ("**search** `pasta #12`: 3 of 5 done."). When all of its items
+   are now closed, run the call in `dev-goals`, "The goals, and how far each is", which also shows what is
+   open below an item. With everything done, as that part says it, add what to say: "the search goal is
+   reached". With something open below, say that in its place. The goal itself is never closed here: that
+   is the person's word (`dev-goals`, "Reached").
+
+   Without the label, and with a parent of its own that has it (`gh issue view <that one's url> --json
+   labels,body`), the issue is under a goal's item, where the goal does not count it. Say so in a line
+   under 📣, with what to say to have it moved straight under the goal (`dev-goals`, "Putting an issue under
+   a goal").
+9. **Stop what the item started**: servers and anything else run for a try, and their throwaway folders.
+   When this worktree is what is installed on this machine (the **Install** row's command says what
+   is; for a Space Monkey app, `spacemonkey-install`), say so and offer to put `main` there: the
+   worktree is about to go.
+10. **Remove the worktree and the branch.** Leave it first (Claude Code: `ExitWorktree` with `keep`, when
+    the session came in with `EnterWorktree`; any other agent: run what follows from `<main>`):
+
+    ```sh
+    git -C <main> worktree remove <the worktree's folder>
+    git -C <main> branch -d work/<slug>
+    git -C <main> push origin --delete work/<slug>    # only when the branch was ever pushed
+    ```
+
+    The first two refuse when something would be lost: find out what is left, and force nothing. A
+    session that was started inside the worktree's folder has no folder after this: say so, and that the
+    next thing is said in a session in `<main>`. On Windows such a session cannot remove the folder it
+    sits in: the first command says `failed to delete … Permission denied`, with the worktree gone from
+    `git worktree list` and the folder left empty. Nothing is lost: go on, and say that
+    `rmdir <the folder>` removes it once the session's terminal is closed.
+
+    Then take the item off the session's mark ("Taking the mark off").
+11. **Report**, short:
+    - the commits now on `main` and that they are pushed (or why not), and any earlier commits that went
+      with them;
+    - the issues closed, and any left open;
+    - what was checked and what it showed, and the review line and the try line from step 2;
+    - what else is in progress (`git worktree list`).
+
+    **A dispatched session ends here, and offers none of the options below.** A session is one when its
+    terminal has the label `dev.item` (`hc get "$HC_TERMINAL_ID" --json`, where there is an `hc`), or
+    when its first message said it was dispatched. It closes as `dispatched.md` in the `dev-dispatch`
+    skill's folder says ("Ending"): a line to the planner, a line to the person, and an offer to close
+    its own tab.
+
+    Any other session ends in the form the global rules give, which is 💡 once nothing waits on the
+    person. One that was given a lane by the planner
+    first reports the landing to it (`dispatched.md`, "A lane").
+    Never pick an option for them, and cut no release unasked. The options:
+    - work on something else: "work on <n>" for an open issue, or "file an issue for …";
+    - release it: how many changes `main` now holds since the newest release
+      (`git describe --tags --abbrev=0`, then the lines under `## Unreleased`), and "cut a release".
+      People get the change only once a release is cut;
+    - where this machine still has the worktree's install: "install main";
+    - one bundle in place of the least likely of these, when the person tried the item or it was reviewed, in a
+      project with an **Install** row or a Space Monkey app: "cut <version> and install it".
+
+## Taking the mark off
+
+`dev-start` wrote what this session holds in the label `dev.items` on its terminal. Once the worktree is
+gone, landed or given up, its `<repo>/<slug>` comes out. Only where there is an `hc` and `$HC_TERMINAL_ID`
+is set. Anywhere else, or when `hc` fails, go on without it. Either way say nothing about it.
+
+```sh
+hc get "$HC_TERMINAL_ID" --json                       # labels: dev.items, what it holds
+hc label "$HC_TERMINAL_ID" dev.items=<the others>     # the ones that are left, apart by commas
+hc label "$HC_TERMINAL_ID" dev.items=                 # when none is left: removes the label
+```
+
+- **Leave `dev.item` alone.** It is how a dispatched session knows, after landing, how to end.
+- Only this session's own mark. When another session holds the item, its mark names a worktree that is
+  gone, and those who read it skip it.
+- A chain that stopped before the worktree was removed keeps the mark: the session still holds the item.
+
+## A bundle of steps
+
+An option that runs several steps the person usually asks for one after another: "it is done and release",
+"it is done, release and install", "cut 0.3.0 and install it". The skill that writes the list of options
+offers it; this is what holds for all of them. A lane the person picked from the planner's board
+(`board.md` in the `dev-dispatch` skill's folder) is a bundle too: everything here holds for it but the
+first point of "Offering one". In a lane, a review that comes before the release counts as reviewed.
+
+**Offering one**
+
+- At most one in a list. It counts as one of the two options, and the first of its steps is always
+  offered alone beside it.
+- It names every step, in order, and the version a release would get.
+- One that releases is offered only for an item that the person tried or that was reviewed. Its
+  session having used it (`dev-prove`) is neither. Otherwise leave it out.
+- Never in a bundle: a roll back, an install whose plan shows the data's tables would change, a first
+  install, giving an item up, or anything else that asks its own question.
+
+**Running one the person picked**
+
+- Each step is run by its own skill, in order, with every check that skill makes. A step the option did
+  not name is not run.
+- **Before a release is cut, say the version and why, as `dev-release` does.** When it is the version the
+  option named, go on without waiting. When it is another one, because `main` moved since, stop and ask.
+- **An install's plan is still read first.** When it shows something the option could not have known (the
+  data's tables would change, nothing is installed yet), stop there.
+- **Stop at the first step that fails or needs the person.** Say which steps are done, which are not, and
+  what to say to go on. Never run a later step.
+- **After landing, the worktree is gone.** A session that was started inside it runs the later steps in
+  the main checkout by path (`git -C <main> ...`, `cd <main> && ...`), and says that its own folder no
+  longer exists.
+
+## It does not work after all
+
+The person says so of an issue that was closed ("#21 is still broken"): `gh issue reopen <n>` with a comment
+saying what is wrong. The fix is a new item (`dev-start`); nothing is taken off `main`.
+
+## Giving an item up ("drop foo")
+
+1. Show what would be lost: `git log --oneline main..work/<slug>` and `git -C <its folder> status --short`.
+2. Ask once, naming the item and how many commits and changed files go. Only on a yes:
+
+   ```sh
+   git -C <main> worktree remove --force <the worktree's folder>
+   git -C <main> branch -D work/<slug>
+   ```
+3. Take the item off the session's mark ("Taking the mark off").
+4. Stop what it started, and say in the issue that the work was given up and why. The issue stays open.

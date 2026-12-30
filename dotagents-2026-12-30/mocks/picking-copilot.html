@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dotagents: picking Copilot</title>
+<meta name="claude:search" content="A mock of how Copilot is picked beside Claude Code in a terminal app for coding agents. Four views walk through one design with two levels, everything and a repo: the levels, the settings page with its two tabs, the list of agents, and the same in words. Three picks each show versions side by side to choose from, and the page writes the answer to copy and send back. Dark page, everything in it is made up.">
+<style>
+  :root { --chrome:#242426; --canvas:#111113; --surface:#1c1c1e; --raised:#2c2c2e; --term:#17191d; --hover:#ffffff0d; --border:#ffffff1a; --rule:#ffffff40;
+    --fg:#f2f2f7; --muted:#9a9aa0; --dim:#818186; --accent:#3870d4; --link:#7ba7f0; --working:#0a84ff; --blocked:#ff9f0a; --done:#30d158; }
+  *, *::before { box-sizing:border-box; scrollbar-width:thin; scrollbar-color:var(--rule) transparent; }
+  html { color-scheme:dark; scroll-behavior:smooth; }
+  body { margin:0; background:var(--canvas); color:var(--fg); font:13px/1.45 Nunito, "Segoe UI", system-ui, sans-serif; }
+  button { font:inherit; color:inherit; cursor:pointer; } button:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--link); outline-offset:1px; }
+  h1, h2, h3, h4 { font-family:inherit; margin:0; }
+  .m { color:var(--muted); } .s { font-size:12px; } .t { font-weight:600; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 18px 60px; }
+
+  /* the top: how to read the page */
+  .head { position:sticky; top:0; z-index:5; background:var(--surface); border-bottom:1px solid var(--border); }
+  .head > div { max-width:1180px; margin:0 auto; padding:9px 18px; display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; }
+  .head h1 { font-size:16px; margin-right:10px; } .head .sep { width:1px; height:18px; background:var(--border); margin:0 4px; }
+  .head button { border:1px solid var(--border); background:none; border-radius:7px; padding:3px 10px; font-size:12px; white-space:nowrap; } .head button:hover { background:var(--hover); }
+  .head button.v { color:var(--muted); } .head button.p { border-color:var(--accent); color:var(--link); font-weight:600; } .head button.a { background:var(--done); border-color:var(--done); color:#04210d; font-weight:700; }
+  .how { margin:18px 0 6px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  .how > div { border:1px solid var(--border); border-radius:10px; padding:11px 13px; background:var(--surface); display:flex; flex-direction:column; gap:5px; font-size:13.5px; }
+  .tag { align-self:flex-start; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:1px 9px; border-radius:9px; white-space:nowrap; }
+  .tag.v { background:color-mix(in srgb, var(--dim) 28%, transparent); color:var(--fg); } .tag.p { background:var(--accent); color:#fff; } .tag.a { background:var(--done); color:#04210d; }
+  .tag.new { background:color-mix(in srgb, var(--done) 22%, transparent); color:var(--done); text-transform:none; letter-spacing:0; }
+
+  /* a view: one screen of the design. A pick: versions of one thing. */
+  section { margin-top:26px; border-radius:12px; padding:16px 18px 18px; scroll-margin-top:60px; }
+  section.view { border:1px solid var(--border); border-left:5px solid var(--dim); background:var(--surface); }
+  section.pick { border:1px solid var(--accent); border-left:5px solid var(--accent); background:color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+  section.answer { border:1px solid var(--done); border-left:5px solid var(--done); background:color-mix(in srgb, var(--done) 7%, var(--surface)); }
+  section > h2 { font-size:19px; margin:7px 0 3px; } section > p { margin:0 0 13px; font-size:14px; color:var(--muted); max-width:860px; }
+  .band { margin:34px 0 -12px; font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); display:flex; align-items:center; gap:10px; } .band::after { content:""; flex:1; border-top:1px solid var(--border); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; } .three { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; align-items:stretch; }
+  .col > h4 { font-size:12px; font-weight:700; color:var(--muted); margin:0 0 6px 2px; display:flex; gap:8px; align-items:center; }
+  .screen { border:1px solid var(--border); border-radius:10px; background:var(--canvas); padding:14px; display:flex; flex-direction:column; gap:11px; }
+  ul.plain { margin:13px 0 0; padding-left:18px; display:flex; flex-direction:column; gap:4px; font-size:13.5px; } ul.plain b { font-weight:700; }
+
+  /* the settings page, as it is today */
+  .title { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:600; } .title .btn { margin-left:auto; }
+  .box { border:1px solid var(--border); border-radius:10px; background:var(--surface); } .box.fresh { border-color:var(--done); }
+  .box > h3 { font-size:13.5px; font-weight:600; padding:7px 13px; background:var(--raised); border-bottom:1px solid var(--border); border-radius:9px 9px 0 0; display:flex; align-items:center; gap:9px; min-height:38px; }
+  .box > .in { padding:2px 13px; } .box > .pad { padding:9px 13px 11px; display:flex; flex-direction:column; gap:7px; }
+  .kind { display:flex; align-items:center; gap:12px; padding:8px 0; border-top:1px solid var(--border); } .kind:first-child { border-top:0; }
+  .kind > div { flex:1; min-width:0; } .kind b { display:block; } .kind small { color:var(--muted); font-size:12px; }
+  .kind .r { flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
+  .btn { border:1px solid var(--border); background:var(--raised); border-radius:7px; padding:4px 11px; font-size:12px; font-weight:600; white-space:nowrap; } .btn:hover { filter:brightness(1.15); }
+  .btn.go { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .seg { display:inline-flex; border:1px solid var(--rule); border-radius:8px; overflow:hidden; } .seg.end { margin-left:auto; }
+  .seg button { border:0; background:none; padding:5px 12px; font-size:12.5px; font-weight:600; color:var(--muted); display:flex; align-items:center; gap:6px; } .seg button + button { border-left:1px solid var(--rule); }
+  .seg button.on { background:var(--accent); color:#fff; } .seg button.on svg { color:#fff; }
+  .grid { display:grid; grid-template-columns:minmax(90px, 1fr) repeat(5, 46px); align-items:center; font-size:12px; } .grid .h { font-size:10.5px; color:var(--dim); text-align:center; }
+  .grid .c { height:24px; display:flex; align-items:center; justify-content:center; } .grid .c::before { content:""; width:10px; height:10px; border-radius:50%; border:1.5px solid var(--rule); } .grid .c.on::before { background:var(--link); border-color:var(--link); }
+
+  /* what something runs on: one pill */
+  .mp { display:inline-flex; align-items:center; gap:5px; height:21px; padding:0 9px 0 8px; border-radius:11px; background:color-mix(in srgb, var(--dim) 22%, transparent); font-size:11.5px; font-weight:600; white-space:nowrap; }
+  .mp .who { color:var(--muted); font-weight:500; }
+  .hn { width:13px; height:13px; flex:none; } .cl { color:#e8926a; } .co { color:#b79cf5; }
+  .note { color:var(--muted); font-size:11.5px; }
+
+  /* the list of agents */
+  .list { background:var(--chrome); border:1px solid var(--border); border-radius:10px; overflow:hidden; font-size:12.5px; } .list > .in { padding:9px 9px 6px; }
+  .lh { margin:9px 4px 4px; font-size:11.5px; font-weight:600; color:var(--muted); } .lh:first-child { margin-top:0; }
+  .lr { margin-bottom:3px; padding:5px 8px 6px; display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
+  .lr .top { display:flex; align-items:center; gap:7px; font-weight:600; align-self:stretch; } .lr .top span:last-child { margin-left:auto; font-weight:500; font-size:11.5px; color:var(--muted); }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--c); flex:none; } .blocked { --c:var(--blocked); } .working { --c:var(--working); } .done { --c:var(--done); } .idle { --c:var(--dim); }
+  .lim { border-top:1px solid var(--border); padding:8px 9px 9px; font-size:11.5px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  .lim .l { display:grid; grid-template-columns:112px 1fr 34px; gap:8px; align-items:center; border:1px solid transparent; border-radius:7px; padding:3px 6px; }
+  .lim .l.press { border-color:var(--rule); background:var(--hover); color:var(--fg); } .lim .l.use { color:var(--fg); font-weight:600; } .lim .l > span:first-child { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+  .bar { height:4px; border-radius:2px; background:var(--raised); overflow:hidden; } .bar i { display:block; height:4px; background:var(--muted); } .use .bar i { background:var(--done); }
+  .ask { border:1px solid var(--blocked); border-radius:8px; padding:7px 9px; color:var(--fg); display:flex; flex-direction:column; gap:6px; background:color-mix(in srgb, var(--blocked) 10%, transparent); } .ask div { display:flex; gap:6px; }
+
+  .dlg { background:var(--raised); border:1px solid var(--rule); border-radius:12px; padding:15px 17px; max-width:470px; display:flex; flex-direction:column; gap:11px; }
+  .dlg h3 { font-size:15px; } .dlg .f { display:flex; align-items:center; gap:10px; min-height:30px; flex-wrap:wrap; } .dlg .f > span:first-child { width:74px; color:var(--muted); font-size:12px; flex:none; }
+  code, .termv { font-family:Consolas, "Cascadia Mono", monospace; } .dlg code { font-size:12px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:3px 8px; }
+  .num { color:var(--link); font-weight:600; }
+  .termv { background:var(--term); border:1px solid var(--border); border-radius:10px; padding:12px 15px; font-size:12px; line-height:1.55; } .termv > div { margin-bottom:10px; white-space:pre-wrap; } .termv > div:last-child { margin-bottom:0; }
+  .termv .you { color:var(--muted); background:var(--hover); padding:2px 8px; border-radius:4px; }
+
+  /* the versions of a pick, side by side */
+  .card { display:flex; flex-direction:column; gap:9px; border:2px solid var(--border); border-radius:11px; padding:11px 12px 12px; background:var(--surface); cursor:pointer; }
+  .card:hover { border-color:var(--rule); } .card:has(input:checked) { border-color:var(--link); background:color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+  .card .hd { display:flex; align-items:flex-start; gap:9px; font-size:14px; } .card .hd b { font-size:17px; line-height:1.15; } .card input { width:17px; height:17px; margin:2px 0 0; accent-color:var(--link); flex:none; }
+  .card .rec { color:var(--done); font-size:11.5px; font-weight:700; display:block; } .card .pic { margin-top:auto; border:1px solid var(--border); border-radius:8px; background:var(--canvas); padding:9px; display:flex; flex-direction:column; gap:7px; }
+  .card .pic .list { border:0; border-radius:6px; }
+
+  .lv { display:flex; align-items:center; gap:13px; padding:11px 0; border-top:1px solid var(--border); flex-wrap:wrap; } .lv:first-child { border-top:0; padding-top:2px; }
+  .lv .n { flex:none; width:26px; height:26px; border-radius:13px; background:var(--raised); display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .lv > div:nth-child(2) { flex:1; min-width:220px; } .lv b { display:block; font-size:14.5px; } .lv small { color:var(--muted); font-size:12.5px; }
+  .rs { display:grid; grid-template-columns:auto auto; gap:6px 10px; align-items:center; justify-items:end; font-weight:600; }
+  .so { margin-top:6px; border:1px solid var(--border); border-radius:9px; background:var(--canvas); padding:10px 13px; font-size:14px; line-height:1.6; } .so .hn { vertical-align:-2px; }
+  .seg.sm button { padding:3px 9px; font-size:12px; }
+  .lh { display:flex; align-items:center; gap:7px; } .rc { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--fg); border:1px solid transparent; border-radius:6px; padding:0 5px; height:19px; background:none; }
+  .rc.press { border-color:var(--rule); background:var(--hover); cursor:pointer; } .rc.quiet { color:var(--dim); font-weight:500; }
+  .iss { margin-bottom:3px; padding:5px 8px 6px; display:flex; align-items:center; gap:8px; border:1px dashed var(--border); border-radius:7px; } .iss > span:first-child { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ib { display:inline-flex; align-items:center; justify-content:center; width:27px; height:23px; border-radius:6px; border:1px solid var(--rule); background:none; padding:0; } .ib.def { background:var(--accent); border-color:var(--accent); } .ib.def svg { color:#fff; }
+  .lr .why { color:var(--dim); font-size:11px; font-weight:500; }
+
+  .tb { display:flex; gap:2px; border-bottom:1px solid var(--border); } .tb > span { padding:6px 14px 7px; font-weight:600; color:var(--muted); border-bottom:2px solid transparent; margin-bottom:-1px; display:flex; gap:7px; align-items:center; }
+  .tb > span.on { color:var(--fg); border-bottom-color:var(--link); }
+  .kind .r { max-width:72%; } .kind .r .note { text-align:right; } .three .pic .kind small { display:none; }
+  .duo { display:flex; flex-direction:column; gap:4px; align-items:flex-end; } .duo > span { display:flex; align-items:center; gap:6px; }
+  .note .hn, .grid .hn { vertical-align:-2px; } .grid > span:not(.h):not(.c) { display:flex; align-items:center; gap:5px; }
+
+  textarea { width:100%; min-height:62px; font:inherit; color:var(--fg); background:var(--canvas); border:1px solid var(--border); border-radius:8px; padding:8px 10px; resize:vertical; }
+  #out { white-space:pre-wrap; font:13px/1.5 Consolas, "Cascadia Mono", monospace; background:var(--canvas); border:1px solid var(--done); border-radius:8px; padding:11px 13px; margin:0; user-select:all; }
+  .answer .row { display:flex; align-items:center; gap:10px; margin-top:10px; } .answer label { font-weight:600; display:block; margin:0 0 5px; }
+  @media (max-width:860px) { .two, .three, .how { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="head"><div>
+  <h1>Picking Copilot</h1>
+  <button class="v" data-go="v1">View 1</button><button class="v" data-go="v2">View 2</button><button class="v" data-go="v3">View 3</button><button class="v" data-go="v4">View 4</button>
+  <span class="sep"></span>
+  <button class="p" data-go="p1">Pick 1</button><button class="p" data-go="p2">Pick 2</button><button class="p" data-go="p3">Pick 3</button>
+  <span class="sep"></span>
+  <button class="a" data-go="answer">Your answer</button>
+</div></div>
+
+<div class="wrap">
+  <div class="how">
+    <div><span class="tag v">View</span><span><b>A view shows one screen of the design.</b> There is nothing to pick in it. The four views are one design, walked through.</span></div>
+    <div><span class="tag p">Pick</span><span><b>A pick is a question with versions side by side.</b> Each version has a letter. Press one for each of the three picks.</span></div>
+    <div><span class="tag a">Your answer</span><span><b>At the foot, the page writes your answer.</b> Copy it and send it to me. The views follow what you picked.</span></div>
+  </div>
+
+  <div class="band">The design, in four views</div>
+
+  <section class="view" id="v1">
+    <span class="tag v">View 1 of 4 · nothing to pick</span>
+    <h2>Two levels, and the repo wins</h2>
+    <p>You set what everything runs on. A repo can say otherwise, for the agents in it. Starting an issue asks nothing new. Press the buttons to try it.</p>
+    <div id="v1in"></div>
+  </section>
+
+  <section class="view" id="v2">
+    <span class="tag v">View 2 of 4 · nothing to pick</span>
+    <h2>The settings page gets two tabs</h2>
+    <p>Harnesses is new: what everything runs on, and the repos that say otherwise. Models is the page you have today. They are side by side here. In the app you see one at a time.</p>
+    <div class="two">
+      <div class="col"><h4>Tab 1: Harnesses</h4><div class="screen" id="v2h"></div></div>
+      <div class="col"><h4>Tab 2: Models, the page you have today</h4><div class="screen" id="v2m"></div></div>
+    </div>
+    <ul class="plain">
+      <li><b>What stays:</b> every kind of agent keeps the model and the effort you gave it.</li>
+      <li><b>What is new in Models:</b> it says which models are on Claude Code, on Copilot, or on both. How it says so is pick 1.</li>
+      <li><b>For now</b> only Anthropic's models are listed. Copilot's other models come later, with the issue for model lists.</li>
+    </ul>
+  </section>
+
+  <section class="view" id="v3">
+    <span class="tag v">View 3 of 4 · nothing to pick</span>
+    <h2>The list of agents</h2>
+    <p>Each agent shows what it runs on, and why. Starting an issue stays as it is today: nothing is added to it. The agent starts on what its repo says, or on what everything runs on. Agents that run keep what they started with.</p>
+    <div class="two"><div class="col"><div id="v3list"></div></div><div class="col"><div class="note" style="font-size:13px">A repo that says something has a small icon on its heading. The words after each pill say why: "everything", or "the repo says so". Change the two levels in view 1 or in view 2, and this list follows.</div></div></div>
+  </section>
+
+  <section class="view" id="v4">
+    <span class="tag v">View 4 of 4 · nothing to pick</span>
+    <h2>The same in words, said to the planner</h2>
+    <p>Everything a press does can be said. This is what the planner would answer.</p>
+    <div class="termv" id="v4in"></div>
+  </section>
+
+  <div class="band">Your three picks</div>
+
+  <section class="pick" id="p1">
+    <span class="tag p">Pick 1 of 3 · choose one</span>
+    <h2>How does the Models tab say what is on Claude Code and what is on Copilot?</h2>
+    <p>Each picture is the same two rows: the Planner on Opus, and the Thinker on Fable, which Copilot does not have.</p>
+    <div class="three">
+      <label class="card"><span class="hd"><input type="radio" name="p1" id="p1a" value="A" checked><b>A</b><span>One setting for each kind, as today. A line under it says what it comes to on Copilot.<span class="rec">What I would pick: you set nothing twice, and see both.</span></span></span><span class="pic" id="c1a"></span></label>
+      <label class="card"><span class="hd"><input type="radio" name="p1" id="p1b" value="B"><b>B</b><span>A switch on top of the tab: it shows the models of one of the two at a time.</span></span><span class="pic" id="c1b"></span></label>
+      <label class="card"><span class="hd"><input type="radio" name="p1" id="p1c" value="C"><b>C</b><span>Two pills for each kind, one for Claude Code and one for Copilot, each set by itself.</span></span><span class="pic" id="c1c"></span></label>
+    </div>
+  </section>
+
+  <section class="pick" id="p2">
+    <span class="tag p">Pick 2 of 3 · choose one</span>
+    <h2>What does an agent show of what it runs on?</h2>
+    <p>Each picture is the same two agents with everything on Copilot: and the repo tofu set to Claude Code: one agent in pasta, one in tofu.</p>
+    <div class="three">
+      <label class="card"><span class="hd"><input type="radio" name="p2" id="p2a" value="A" checked><b>A</b><span>Always a small icon before its model.<span class="rec">What I would pick: you see it at a glance.</span></span></span><span class="pic" id="c2a"></span></label>
+      <label class="card"><span class="hd"><input type="radio" name="p2" id="p2b" value="B"><b>B</b><span>An icon only on an agent that is not on what everything runs on.</span></span><span class="pic" id="c2b"></span></label>
+      <label class="card"><span class="hd"><input type="radio" name="p2" id="p2c" value="C"><b>C</b><span>The name in words before its model.</span></span><span class="pic" id="c2c"></span></label>
+    </div>
+  </section>
+
+  <section class="pick" id="p3">
+    <span class="tag p">Pick 3 of 3 · choose one</span>
+    <h2>Something set to Fable, when it starts on Copilot</h2>
+    <p>Copilot has no Fable for you. Each picture is the Thinker's row, set to Fable 5.2 at medium, as an agent on Copilot would get it.</p>
+    <div class="two">
+      <label class="card"><span class="hd"><input type="radio" name="p3" id="p3a" value="A" checked><b>A</b><span>It runs on Opus at high there, and its row says why.<span class="rec">What I would pick: "everything" then means everything.</span></span></span><span class="pic" id="c3a"></span></label>
+      <label class="card"><span class="hd"><input type="radio" name="p3" id="p3b" value="B"><b>B</b><span>It stays on Claude Code, and its row says so.</span></span><span class="pic" id="c3b"></span></label>
+    </div>
+  </section>
+
+  <section class="answer" id="answer">
+    <span class="tag a">Your answer</span>
+    <h2>Copy this and send it to me</h2>
+    <p>It changes as you pick. Add anything else in your own words.</p>
+    <label for="more">Anything else?</label>
+    <textarea id="more" placeholder="What you would change, or what is missing."></textarea>
+    <div class="row"><b>The message:</b></div>
+    <pre id="out"></pre>
+    <div class="row"><button class="btn go" id="copy">Copy the message</button><span class="m s" id="copied"></span></div>
+  </section>
+</div>
+
+<script>
+// Everything here is made up: the repos, the items, the numbers, the settings.
+const $ = (id) => document.getElementById(id);
+const NAME = { claude: "Claude Code", copilot: "Copilot" };
+const MODELS = { claude: { fable: "Fable 5.2", opus: "Opus 5.6", sonnet: "Sonnet 5.6", haiku: "Haiku 5.5" }, copilot: { opus: "Opus 5.5", sonnet: "Sonnet 5.5", haiku: "Haiku 5.5" } };
+const ICON = {
+  claude: '<svg class="hn cl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 1.5v13M1.5 8h13M3.4 3.4l9.2 9.2M12.6 3.4l-9.2 9.2"/></svg>',
+  copilot: '<svg class="hn co" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.6" y="4" width="5.6" height="6" rx="2.6"/><rect x="8.8" y="4" width="5.6" height="6" rx="2.6"/><path d="M7.2 6.4h1.6M3.2 12.6c2.8 1.6 6.8 1.6 9.6 0"/></svg>',
+};
+const SAYS = {
+  1: { A: "The Models tab keeps one setting for each kind of agent, and a line under it says what it comes to on Copilot.", B: "The Models tab has a switch on top and shows the models of one of the two at a time.", C: "The Models tab has two pills for each kind of agent, one for Claude Code and one for Copilot, each set by itself." },
+  2: { A: "Every agent always shows a small icon before its model.", B: "An agent shows an icon only when it is not on what everything runs on.", C: "Every agent shows the name in words before its model." },
+  3: { A: "Something set to Fable runs on Opus at high when it starts on Copilot, and its row says why.", B: "Something set to Fable stays on Claude Code, and its row says so." },
+};
+const SETTLED = "Settled already: the settings page has two tabs, Harnesses and Models. Harnesses has what everything runs on, and each repo that says otherwise. Starting an issue gets nothing new.";
+// What is tried in the views: everything, each repo (null: it follows), and the one issue of view 3.
+const S = { on: "claude", repo: { pasta: null, tofu: "copilot", street: null }, one: null, show: "claude" };
+const picked = (n) => document.querySelector(`input[name=p${n}]:checked`)?.value ?? "A";
+const other = (h) => (h === "claude" ? "copilot" : "claude");
+const eff = (repo) => S.repo[repo] ?? S.on;
+
+// What a setting comes to on a harness: { h, text, note }.
+function runs(h, model, effort, fable = picked(3)) {
+  if (h === "copilot" && model === "fable") {
+    return fable === "A" ? { h, text: "Opus 5.5 high", note: "Fable is not on Copilot" } : { h: "claude", text: "Fable 5.2 " + effort, note: "stays on Claude Code: Fable is not on Copilot" };
+  }
+  return { h, text: MODELS[h][model] + " " + effort };
+}
+// The pill. `on` is what everything runs on, `how` the version of pick 4, `plain` today's pill.
+function pill(r, { who = "", on = S.on, how = picked(2), plain = false } = {}) {
+  const mark = who === "spark" ? ' <span class="who">✦</span>' : who === "pencil" ? ' <span class="who">✎</span>' : "";
+  const icon = !plain && (how === "A" || (how === "B" && r.h !== on)) ? ICON[r.h] : "";
+  return `<span class="mp">${icon}${!plain && how === "C" ? NAME[r.h] + " · " : ""}${r.text}${mark}</span>`;
+}
+const seg = (now, act, cls = "") => `<span class="seg ${cls}">${["claude", "copilot"].map((h) => `<button class="${now === h ? "on" : ""}" data-do="${act}:${h}">${ICON[h]}${NAME[h]}</button>`).join("")}</span>`;
+// A repo's three: it follows, or it says one of the two. With no `act` it is a picture.
+const repoSeg = (repo, set, live = true) => `<span class="seg sm">${[["follow", "Follows"], ["claude", ICON.claude + "Claude Code"], ["copilot", ICON.copilot + "Copilot"]]
+  .map(([to, text]) => `<button class="${(set ?? "follow") === to ? "on" : ""}" ${live ? `data-do="repo:${repo}:${to}"` : ""}>${text}</button>`).join("")}</span>`;
+
+// View 1: the three levels.
+function levels() {
+  const says = (repo) => `<b>${ICON[eff(repo)]} ${NAME[eff(repo)]}</b> (${S.repo[repo] ? "the repo says so" : "it follows everything"})`;
+  return `<div class="lv"><span class="n">1</span><div><b>Everything</b><small>What an agent starts on when nothing else says.</small></div>${seg(S.on, "on")}</div>
+    <div class="lv"><span class="n">2</span><div><b>A repo</b><small>For the agents in that repo. It wins over "everything".</small></div><div class="rs"><span>pasta</span>${repoSeg("pasta", S.repo.pasta)}<span>tofu</span>${repoSeg("tofu", S.repo.tofu)}</div></div>
+    <div class="so"><b>So right now,</b> a new agent in pasta starts on ${says("pasta")}, and one in tofu on ${says("tofu")}. The planner, or a thinker in no repo, starts on <b>${ICON[S.on]} ${NAME[S.on]}</b>.</div>`;
+}
+
+// The settings page: two tabs. Harnesses is new, Models is the page there is today.
+const KINDS = [["Planner", "The one you talk to. Open all day.", "opus", "high"], ["Thinker", "Talks something through with you.", "fable", "medium"], ["Worker", "Writes the code: every item's agent is one.", null],
+  ["Reviewer", "Reads another agent's code.", "opus", "high"], ["Releaser", "Releases and installs.", "sonnet", "high"]];
+const LEVELS = [["Light", "A wording, or a clear bug in one place.", "sonnet", "medium"], ["Usual", "Everything else.", "opus", "medium"], ["Hard", "The cause is unknown, or several parts change.", "opus", "high"]];
+const tabs = (on) => `<div class="title">What runs on what <span class="btn">Close</span></div><div class="tb">${["Harnesses", "Models"].map((n) => `<span class="${n === on ? "on" : ""}">${n}${n === "Harnesses" ? ' <span class="tag new">new</span>' : ""}</span>`).join("")}</div>`;
+const byRepo = (repos, live) => `<div class="box"><h3>By repo</h3><div class="in">${Object.entries(repos).map(([repo, set]) =>
+  `<div class="kind"><div><b>${repo}</b><small>${set ? "Its agents start on " + NAME[set] + "." : "Follows what everything runs on."}</small></div><span class="r">${repoSeg(repo, set, live)}</span></div>`).join("")}</div></div>`;
+function harnessTab() {
+  return tabs("Harnesses") + `<span class="m">Holds for each agent opened from now on. One that is running keeps what it started with.</span>
+    <div class="box"><h3>Everything runs on ${seg(S.on, "on", "end")}</h3><div class="pad"><span class="m">What an agent starts on when its repo says nothing.</span></div></div>
+    ${byRepo(S.repo, true)}`;
+}
+// One row of the Models tab, in a version of pick 2. `show` is what version B is switched to.
+function modelRow([name, about, model, effort], how, show = S.show) {
+  let right = '<span class="mp">Picked for me</span>';
+  if (model) {
+    const cl = runs("claude", model, effort), co = runs("copilot", model, effort), there = co.h === "copilot";
+    if (how === "A") right = pill(cl, { plain: true }) + `<span class="note">${ICON.copilot} ${there ? "on Copilot: " + co.text + (co.note ? " (no Fable there)" : "") : "not on Copilot: it stays on Claude Code"}</span>`;
+    else if (how === "B") { const r = show === "claude" ? cl : co; right = pill(r, { plain: r.h === show, how: "A" }) + (r.note ? `<span class="note">${r.note}</span>` : ""); }
+    else right = `<span class="duo"><span>${ICON.claude}${pill(cl, { plain: true })}</span><span>${ICON.copilot}${there ? pill(co, { plain: true }) : '<span class="note">stays on Claude Code</span>'}</span></span>` + (there && co.note ? `<span class="note">${co.note}</span>` : "");
+  }
+  return `<div class="kind"><div><b>${name}</b><small>${about}</small></div><span class="r">${right}</span></div>`;
+}
+function modelsTab(how = picked(1)) {
+  const top = how === "B" ? `<div class="box"><h3>Show the models on ${seg(S.show, "show", "end")}</h3></div>` : "";
+  const all = [["fable", "Fable"], ["opus", "Opus"], ["sonnet", "Sonnet"], ["haiku", "Haiku"]].filter(([m]) => how !== "B" || MODELS[S.show][m]);
+  const menu = `<div class="box"><h3>Behind a pill: the menu you have</h3><div class="pad"><div class="grid"><span></span>${["low", "medium", "high", "extra", "max"].map((e) => `<span class="h">${e}</span>`).join("")}
+    ${all.map(([m, n]) => `<span>${how === "B" ? MODELS[S.show][m] : n + ["claude", "copilot"].filter((h) => MODELS[h][m]).map((h) => ICON[h]).join("")}</span>` + [0, 1, 2, 3, 4].map((i) => `<span class="c ${m === "opus" && i === 2 ? "on" : ""}"></span>`).join("")).join("")}</div>
+    ${how === "B" ? "" : `<span class="note">The icons say where a model is: ${ICON.claude} Claude Code, ${ICON.copilot} Copilot. Fable is on Claude Code only.</span>`}</div></div>`;
+  return tabs("Models") + top + `<div class="box"><h3>Every kind of agent</h3><div class="in">${KINDS.map((k) => modelRow(k, how)).join("")}</div></div>
+    <div class="box"><h3>Picked for me, from how hard the work is</h3><div class="in">${LEVELS.map((k) => modelRow(k, how)).join("")}</div></div>${menu}`;
+}
+
+// The list of agents: a repo's heading, its agents, an issue with no agent yet, and the limits strip.
+// A repo's heading in the list: a small icon when the repo says what its agents start on.
+const heading = (repo, set) => `<div class="lh">${repo}${set ? `<span class="rc">${ICON[set]}</span>` : ""}</div>`;
+function agent(name, st, says, r, { who = "", why = "", on = S.on, how } = {}) {
+  return `<div class="lr"><div class="top"><span class="dot ${st}"></span><span>${name}</span><span>${says}</span></div><span>${pill(r, { who, on, how })} <span class="why">${why}</span></span></div>`;
+}
+function strip(on, where, asks = false) {
+  const lim = (h, label, pct) => `<span class="l ${on === h ? "use" : where === "B" ? "press" : ""}"><span>${ICON[h]}${label}</span><span class="bar"><i style="width:${pct}%"></i></span><span>${pct}%</span></span>`;
+  const ask = asks ? `<span class="ask"><span>Move everything to ${NAME[other(on)]}? Agents that run go on as they are.</span><span style="display:flex;gap:6px"><span class="btn go">Move</span><span class="btn">No</span></span></span>` : "";
+  return `<div class="lim">${ask}${lim("claude", "Claude · week", 87)}${lim("copilot", "Copilot · month", 4)}<span style="padding:0 6px">Everything runs on ${NAME[on]}.${where === "B" ? " Press the other bar to move everything." : ""}</span></div>`;
+}
+function list() {
+  const why = (repo) => (S.repo[repo] ? "the repo says so" : "everything");
+  const p = eff("pasta"), t = eff("tofu");
+  return `<div class="list"><div class="in"><div class="lh">Planner</div>${agent("planner", "idle", "idle", runs(S.on, "opus", "high"), { why: "everything" })}
+    ${heading("pasta", S.repo.pasta)}${agent("18-search-box", "working", "working", runs(p, "opus", "medium"), { who: "spark", why: why("pasta") })}
+    ${agent("22-reverse-video", "blocked", "waits for you", runs(p, "opus", "high"), { who: "spark", why: why("pasta") })}
+    ${heading("tofu", S.repo.tofu)}${agent("31-quiet-hours", "working", "working", runs(t, "sonnet", "medium"), { who: "spark", why: why("tofu") })}</div>${strip(S.on, "A")}</div>`;
+}
+
+function words() {
+  const table = () => [["Planner", "opus", "high"], ["Thinker", "fable", "medium"], ["Worker, usual", "opus", "medium"], ["Reviewer", "opus", "high"], ["Releaser", "sonnet", "high"]]
+    .map(([n, m, e]) => { const r = runs("copilot", m, e); return "  " + n.padEnd(15) + (r.h === "copilot" ? "" : "Claude Code, ") + r.text + (r.note ? "  (" + r.note + ")" : ""); }).join("\n");
+  const talk = [
+    ["everything on copilot", "Everything new starts on Copilot now, each kind on Copilot's version of its model.\nThe agents that run go on as they are, and so do I until you open a new planner.\nTo go back: 'everything on claude'."],
+    ["tofu on claude", "Agents in tofu start on Claude Code from now on, whatever everything runs on.\nTo undo: 'tofu follows'."],
+    ["what runs on what", "Everything runs on Copilot. tofu: Claude Code. pasta follows.\n" + table()],
+  ];
+  return talk.map(([you, ans]) => `<div><span class="you">${you}</span></div><div>${ans}</div>`).join("");
+}
+
+function message() {
+  const more = $("more").value.trim();
+  return 'My picks for the mock "dotagents: picking Copilot":\n' + [1, 2, 3].map((n) => `${n}${picked(n)}. ${SAYS[n][picked(n)]}`).join("\n") + "\n" + SETTLED + (more ? "\nAlso: " + more : "");
+}
+
+function draw() {
+  $("v1in").innerHTML = levels();
+  $("v2h").innerHTML = harnessTab();
+  $("v2m").innerHTML = modelsTab();
+  $("v3list").innerHTML = list();
+  $("v4in").innerHTML = words();
+  for (const how of ["A", "B", "C"]) {
+    $("c1" + how.toLowerCase()).innerHTML = (how === "B" ? `<div class="box"><h3>Show ${seg("copilot", "none", "end sm")}</h3></div>` : "") + `<div class="box"><div class="in">${KINDS.slice(0, 2).map((k) => modelRow(k, how, "copilot")).join("")}</div></div>`;
+    $("c2" + how.toLowerCase()).innerHTML = `<div class="list"><div class="in">${agent("22-reverse-video", "blocked", "waits for you", runs("copilot", "opus", "medium"), { who: "spark", on: "copilot", how })}${agent("31-quiet-hours", "working", "working", runs("claude", "sonnet", "medium"), { who: "spark", on: "copilot", how })}</div></div>`;
+  }
+  for (const f of ["A", "B"]) { const r = runs("copilot", "fable", "medium", f); $("c3" + f.toLowerCase()).innerHTML = `<div class="kind"><div><b>Thinker</b><small>Talks something through with you.</small></div><span class="r">${pill(r, { on: "copilot", how: "A" })}<span class="note">${r.note}</span></span></div>`; }
+  $("out").textContent = message();
+}
+
+document.addEventListener("click", (ev) => {
+  const go = ev.target.closest("[data-go]");
+  if (go) { $(go.dataset.go).scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  const el = ev.target.closest("[data-do]"); if (!el) return;
+  const [what, a, b] = el.dataset.do.split(":");
+  if (what === "on") S.on = a;
+  else if (what === "one") S.one = a;
+  else if (what === "show") S.show = a;
+  else if (what === "repo") S.repo[a] = b === "follow" ? null : b;
+  draw();
+});
+for (const kind of ["change", "input"]) document.addEventListener(kind, draw);
+$("copy").addEventListener("click", () => {
+  const done = (text) => { $("copied").textContent = text; };
+  try { navigator.clipboard.writeText(message()).then(() => done("Copied. Paste it to me."), () => done("Could not copy: select the message and copy it.")); }
+  catch { done("Could not copy: select the message and copy it."); }
+});
+draw();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
